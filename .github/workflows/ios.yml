@@ -1,0 +1,52 @@
+name: Build iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build (unsigned — SideStore가 설치할 때 서명)
+        working-directory: ios
+        run: |
+          xcodebuild -project DoorGate.xcodeproj -scheme DoorGate \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/DoorGate.app Payload/
+          zip -qry DoorGate.ipa Payload
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-v1.0.${{ github.run_number }}
+          name: 공동현관 iOS v1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: DoorGate.ipa
+          # 안드로이드 APK의 latest 다운로드 주소가 깨지지 않게 latest로 표시하지 않음
+          make_latest: "false"
