@@ -15,5 +15,12 @@ class BootReceiver : BroadcastReceiver() {
             } catch (_: Exception) {
             }
         }
+        // 공동현관 '항상 송출' 모드도 다시 켭니다
+        if (GateConfig.isAlways(context) && BeaconConfig.hasAdvertisePermission(context)) {
+            try {
+                GateService.start(context)
+            } catch (_: Exception) {
+            }
+        }
     }
 }

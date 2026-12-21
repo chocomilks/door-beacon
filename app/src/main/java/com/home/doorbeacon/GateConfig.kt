@@ -1,5 +1,6 @@
 package com.home.doorbeacon
 
+import android.content.Context
 import java.nio.ByteBuffer
 import java.util.UUID
 
@@ -21,6 +22,16 @@ object GateConfig {
 
     /** 한 번 누르면 신호를 보내는 시간 */
     const val DURATION_MS = 60_000L
+
+    /**
+     * 송출 방식: 꺼짐(false) = 아이콘을 누르면 60초, 켜짐(true) = 항상 송출.
+     * 항상 송출은 폰을 다시 켜도 자동으로 이어집니다.
+     */
+    private const val PREFS = "gate"
+    private const val KEY_ALWAYS = "always"
+    fun isAlways(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ALWAYS, false)
+    fun setAlways(ctx: Context, on: Boolean) =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ALWAYS, on).apply()
 
     /** iBeacon 광고 데이터 (Apple 제조사 데이터 23바이트) */
     fun payload(uuid: String): ByteArray {
