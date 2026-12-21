@@ -1,0 +1,33 @@
+name: DoorGate
+options:
+  bundleIdPrefix: com.home
+  deploymentTarget:
+    iOS: "15.0"   # 아이폰7(iOS 15.8)까지 지원
+targets:
+  DoorGate:
+    type: application
+    platform: iOS
+    sources: [DoorGate]
+    scheme: {}
+    info:
+      path: DoorGate/Info.plist
+      properties:
+        CFBundleDisplayName: 공동현관
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSBluetoothAlwaysUsageDescription: 공동현관 문을 열기 위해 비콘 신호를 보냅니다.
+        NSBluetoothPeripheralUsageDescription: 공동현관 문을 열기 위해 비콘 신호를 보냅니다.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.home.doorgate
+            CFBundleURLSchemes: [doorbeacon]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.home.doorgate
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
