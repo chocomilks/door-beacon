@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -33,6 +34,13 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
         }
+
+        // 제목 (액션바 대신 직접 그림 — Android 15의 화면 끝까지 그리기에서 내용이 가려지지 않게)
+        root.addView(TextView(this).apply {
+            text = "공동현관 설정"
+            textSize = 24f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
 
         root.addView(label("송출 방식"))
         alwaysSwitch = Switch(this).apply {
@@ -81,7 +89,25 @@ class SettingsActivity : Activity() {
         root.addView(batteryButton)
         root.addView(note("항상 보내기를 쓸 때는 절전 예외로 두어야 갤럭시가 송출을 끊지 않아요."))
 
-        setContentView(ScrollView(this).apply { addView(root) })
+        val scroll = ScrollView(this).apply { addView(root) }
+        // 상태바·내비게이션바·카메라 구멍만큼 안쪽으로 띄움
+        scroll.setOnApplyWindowInsetsListener { v, insets ->
+            val top: Int
+            val bottom: Int
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                top = i.top; bottom = i.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                top = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                bottom = insets.systemWindowInsetBottom
+            }
+            v.setPadding(0, top, 0, bottom)
+            insets
+        }
+        scroll.clipToPadding = false
+        setContentView(scroll)
     }
 
     override fun onResume() {
