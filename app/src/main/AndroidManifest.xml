@@ -27,26 +27,6 @@
             </intent-filter>
         </activity>
 
-        <!-- 공동현관 원클릭: 홈 화면에 아이콘이 하나 더 생깁니다 -->
-        <activity
-            android:name=".GateActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:icon="@drawable/ic_gate"
-            android:label="공동현관"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <service
-            android:name=".GateService"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
-
         <service
             android:name=".BeaconService"
             android:exported="false"

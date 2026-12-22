@@ -1,4 +1,4 @@
-package com.home.doorbeacon
+package com.home.doorgate
 
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -33,11 +33,19 @@ class GateService : Service() {
     companion object {
         private const val CHANNEL_ID = "gate"
         private const val NOTIF_ID = 2
-        private const val ACTION_STOP = "com.home.doorbeacon.GATE_STOP"
+        private const val ACTION_STOP = "com.home.doorgate.STOP"
+        private const val ACTION_RESTART = "com.home.doorgate.RESTART"
 
         /** 현재 설정(누르면 N분 / 항상)에 맞게 시작하거나 갱신 */
         fun start(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, GateService::class.java))
+        }
+
+        /** 설정(1m RSSI 등)이 바뀌었을 때, 송출 중이면 새 값으로 다시 시작 */
+        fun restartIfRunning(ctx: Context) {
+            if (running) {
+                ctx.startForegroundService(Intent(ctx, GateService::class.java).setAction(ACTION_RESTART))
+            }
         }
 
         fun stop(ctx: Context) {
@@ -51,6 +59,7 @@ class GateService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val stopRunnable = Runnable { stopSelf() }
+    private var timerArmed = false
     private var advertiser: BluetoothLeAdvertiser? = null
     private val callbacks = GateConfig.GATES.map { object : AdvertiseCallback() {} }
     private var advertisingAlways: Boolean? = null   // null = 송출 안 함, true/false = 어느 방식으로 송출 중
@@ -103,12 +112,24 @@ class GateService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_RESTART) {
+            stopAdvertising()
+            startAdvertising(always)
+            // 남은 시간(누르면 N분 모드)은 그대로 둠. 타이머가 없으면(그 사이 꺼졌다 켜짐) 새로 걸기
+            if (!always && !timerArmed) {
+                handler.postDelayed(stopRunnable, GateConfig.durationMs(this))
+                timerArmed = true
+            }
+            return if (always) START_STICKY else START_NOT_STICKY
+        }
         startAdvertising(always)
         handler.removeCallbacks(stopRunnable)
+        timerArmed = false
         return if (always) {
             START_STICKY
         } else {
             handler.postDelayed(stopRunnable, GateConfig.durationMs(this))
+            timerArmed = true
             START_NOT_STICKY
         }
     }
@@ -128,7 +149,7 @@ class GateService : Service() {
     private fun startAdvertising(always: Boolean) {
         if (advertisingAlways == always) return
         stopAdvertising()
-        if (!BeaconConfig.hasAdvertisePermission(this)) return
+        if (!GateConfig.hasAdvertisePermission(this)) return
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter ?: return
         if (!adapter.isEnabled) return
         val adv = adapter.bluetoothLeAdvertiser ?: return
@@ -143,9 +164,10 @@ class GateService : Service() {
             .setTimeout(0)
             .build()
         advertiser = adv
+        val power = GateConfig.measuredPower(this)
         GateConfig.GATES.forEachIndexed { i, gate ->
             val data = AdvertiseData.Builder()
-                .addManufacturerData(BeaconConfig.APPLE_COMPANY_ID, GateConfig.payload(gate.uuid))
+                .addManufacturerData(GateConfig.APPLE_COMPANY_ID, GateConfig.payload(gate.uuid, power))
                 .setIncludeDeviceName(false)
                 .setIncludeTxPowerLevel(false)
                 .build()
@@ -172,7 +194,7 @@ class GateService : Service() {
         // 항상 모드: 알림을 누르면 앱 화면(설정) / N분 모드: 알림을 누르면 바로 끄기
         val pi = if (always) {
             PendingIntent.getActivity(
-                this, 1, Intent(this, MainActivity::class.java),
+                this, 1, Intent(this, SettingsActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
         } else {

@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "door-beacon"
 include(":app")
+include(":gate")

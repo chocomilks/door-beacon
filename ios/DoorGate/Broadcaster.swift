@@ -41,7 +41,7 @@ final class Broadcaster: NSObject, ObservableObject, CBPeripheralManagerDelegate
     @Published private(set) var minutes = 1
     @Published private(set) var message = "준비 중"
 
-    /// 1m 기준 RSSI. 리더기가 이 값으로 거리를 판단하는 듯해서 0이 기본(-57이면 안 열림).
+    /// 1m 기준 RSSI. 리더기가 이 값으로 거리를 판단하는 듯함(-57이면 안 열림). 7에서 가장 빨리 인식돼 기본 7.
     @Published var measuredPower: Int {
         didSet {
             UserDefaults.standard.set(measuredPower, forKey: "measuredPower")
@@ -57,7 +57,7 @@ final class Broadcaster: NSObject, ObservableObject, CBPeripheralManagerDelegate
     private var idx = 0
 
     override init() {
-        measuredPower = UserDefaults.standard.object(forKey: "measuredPower") as? Int ?? 0
+        measuredPower = UserDefaults.standard.object(forKey: "measuredPower") as? Int ?? 7
         super.init()
         pm = CBPeripheralManager(delegate: self, queue: nil)
     }
