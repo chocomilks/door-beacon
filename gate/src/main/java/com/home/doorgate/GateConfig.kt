@@ -48,6 +48,18 @@ object GateConfig {
     fun setMeasuredPower(ctx: Context, v: Int) =
         prefs(ctx).edit().putInt(KEY_POWER, v.coerceIn(-100, 20)).apply()
 
+    /** 처음 실행 때 물어볼 권한: 비콘 송출(필수) + 알림(송출 중 표시, 없어도 동작) */
+    fun missingPermissions(ctx: Context): Array<String> {
+        val list = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasAdvertisePermission(ctx)) {
+            list += Manifest.permission.BLUETOOTH_ADVERTISE
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) list += Manifest.permission.POST_NOTIFICATIONS
+        return list.toTypedArray()
+    }
+
     fun hasAdvertisePermission(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) == PackageManager.PERMISSION_GRANTED

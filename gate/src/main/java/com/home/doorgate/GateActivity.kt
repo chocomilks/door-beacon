@@ -12,8 +12,12 @@ class GateActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !GateConfig.hasAdvertisePermission(this)) {
-            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE), 1)
+        val missing = GateConfig.missingPermissions(this)
+        // 알림 권한은 한 번만 물어봄(거절해도 송출은 됨). 송출 권한이 없으면 매번 물어봄
+        val asked = getSharedPreferences("gate", MODE_PRIVATE).getBoolean("asked_perms", false)
+        if (missing.isNotEmpty() && (!asked || !GateConfig.hasAdvertisePermission(this))) {
+            getSharedPreferences("gate", MODE_PRIVATE).edit().putBoolean("asked_perms", true).apply()
+            requestPermissions(missing, 1)
             return
         }
         go()
