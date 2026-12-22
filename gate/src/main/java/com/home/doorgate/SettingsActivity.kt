@@ -26,6 +26,7 @@ class SettingsActivity : Activity() {
     private lateinit var minutesButton: Button
     private lateinit var powerText: TextView
     private lateinit var batteryButton: Button
+    private var askedOnce = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,8 +135,16 @@ class SettingsActivity : Activity() {
     }
 
     private fun setAlways(on: Boolean) {
+        val missing = GateConfig.missingPermissions(this)
+        if (on && missing.isNotEmpty() && !askedOnce) {
+            // 송출 + 알림 권한을 함께 물어봄 (알림은 거절해도 송출은 됨)
+            askedOnce = true
+            requestPermissions(missing, 1)
+            return
+        }
         if (on && !GateConfig.hasAdvertisePermission(this)) {
-            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE), 1)
+            Toast.makeText(this, "'근처 기기' 권한이 있어야 공동현관 신호를 보낼 수 있어요", Toast.LENGTH_LONG).show()
+            refresh()
             return
         }
         GateConfig.setAlways(this, on)
@@ -145,12 +154,7 @@ class SettingsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (GateConfig.hasAdvertisePermission(this)) {
-            setAlways(true)
-        } else {
-            Toast.makeText(this, "'근처 기기' 권한이 있어야 공동현관 신호를 보낼 수 있어요", Toast.LENGTH_LONG).show()
-            refresh()
-        }
+        setAlways(true)
     }
 
     @Suppress("BatteryLife")
