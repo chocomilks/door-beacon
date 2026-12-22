@@ -31,12 +31,14 @@ final class Broadcaster: NSObject, ObservableObject, CBPeripheralManagerDelegate
     static let basementUUID = UUID(uuidString: "4FF5A457-A884-0000-0000-A01001090151")! // 지하
     static let major: CLBeaconMajorValue = 13
     static let minor: CLBeaconMinorValue = 21
-    static let duration: TimeInterval = 60
+    /// 송출 시간(분). 아이콘으로 열면 항상 1분, 화면에서 3·5분으로 바꿀 수 있음
+    static let minuteChoices = [1, 3, 5]
     static let rotateInterval: TimeInterval = 0.3
 
     @Published private(set) var gate: Gate = .both
     @Published private(set) var isOn = false
     @Published private(set) var remaining = 0
+    @Published private(set) var minutes = 1
     @Published private(set) var message = "준비 중"
 
     /// 1m 기준 RSSI. 리더기가 이 값으로 거리를 판단하는 듯해서 0이 기본(-57이면 안 열림).
@@ -64,23 +66,31 @@ final class Broadcaster: NSObject, ObservableObject, CBPeripheralManagerDelegate
 
     func handle(_ url: URL) {
         switch (url.host ?? "").lowercased() {
-        case "1f": start(.ground)
-        case "b1": start(.basement)
-        default: start(.both)
+        case "1f": start(.ground, minutes: 1)
+        case "b1": start(.basement, minutes: 1)
+        default: start(.both, minutes: 1)
         }
     }
 
     func appBecameActive() {
-        if !wantOn { start(.both) }
+        if !wantOn { start(.both, minutes: 1) }
     }
 
-    func start(_ g: Gate) {
+    /// 송출 시작(또는 다시 시작). minutes를 생략하면 지금 고른 시간을 유지
+    func start(_ g: Gate, minutes m: Int? = nil) {
+        if let m = m { minutes = m }
         gate = g
         wantOn = true
-        endAt = Date().addingTimeInterval(Self.duration)
-        UIApplication.shared.isIdleTimerDisabled = true   // 송출 중 화면 꺼짐 방지
+        endAt = Date().addingTimeInterval(TimeInterval(minutes * 60))
+        UIApplication.shared.isIdleTimerDisabled = true      // 송출 중 화면 자동 꺼짐 방지
+        UIDevice.current.isProximityMonitoringEnabled = true // 주머니에 넣으면 화면만 꺼지고 앱은 앞에 남음
         startTick()
         restartAdvert()
+    }
+
+    /// 시간만 바꾸고 남은 시간을 새로 시작 (1·3·5분)
+    func setMinutes(_ m: Int) {
+        start(gate, minutes: m)
     }
 
     func stop() {
@@ -90,7 +100,9 @@ final class Broadcaster: NSObject, ObservableObject, CBPeripheralManagerDelegate
         pm.stopAdvertising()
         isOn = false
         remaining = 0
+        minutes = 1
         UIApplication.shared.isIdleTimerDisabled = false
+        UIDevice.current.isProximityMonitoringEnabled = false
         message = "꺼짐"
     }
 

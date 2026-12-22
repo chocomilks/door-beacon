@@ -24,7 +24,7 @@ import android.os.Looper
 
 /**
  * 공동현관 비콘(1층·지하 동시 송출). 두 가지 방식:
- *  - 누르면 60초: 아이콘을 누르면 60초 보내고 스스로 꺼짐. 다시 누르면 60초 새로 시작.
+ *  - 누르면 N분(기본 1분, 3·5분 선택): 아이콘을 누르면 N분 보내고 스스로 꺼짐. 다시 누르면 새로 시작.
  *  - 항상 송출: 계속 보냄(폰 재시작·블루투스 재연결 후에도 자동 재개).
  * 실패해도 알림을 따로 띄우지 않습니다.
  */
@@ -35,7 +35,7 @@ class GateService : Service() {
         private const val NOTIF_ID = 2
         private const val ACTION_STOP = "com.home.doorbeacon.GATE_STOP"
 
-        /** 현재 설정(누르면 60초 / 항상)에 맞게 시작하거나 갱신 */
+        /** 현재 설정(누르면 N분 / 항상)에 맞게 시작하거나 갱신 */
         fun start(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, GateService::class.java))
         }
@@ -108,7 +108,7 @@ class GateService : Service() {
         return if (always) {
             START_STICKY
         } else {
-            handler.postDelayed(stopRunnable, GateConfig.DURATION_MS)
+            handler.postDelayed(stopRunnable, GateConfig.durationMs(this))
             START_NOT_STICKY
         }
     }
@@ -133,7 +133,7 @@ class GateService : Service() {
         if (!adapter.isEnabled) return
         val adv = adapter.bluetoothLeAdvertiser ?: return
         val settings = AdvertiseSettings.Builder()
-            // 60초 모드는 최대한 빠르게(약 0.1초), 항상 모드는 배터리를 위해 약 0.25초 간격
+            // 누르면 N분 모드는 최대한 빠르게(약 0.1초), 항상 모드는 배터리를 위해 약 0.25초 간격
             .setAdvertiseMode(
                 if (always) AdvertiseSettings.ADVERTISE_MODE_BALANCED
                 else AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY
@@ -169,7 +169,7 @@ class GateService : Service() {
     }
 
     private fun buildNotification(always: Boolean): Notification {
-        // 항상 모드: 알림을 누르면 앱 화면(설정) / 60초 모드: 알림을 누르면 바로 끄기
+        // 항상 모드: 알림을 누르면 앱 화면(설정) / N분 모드: 알림을 누르면 바로 끄기
         val pi = if (always) {
             PendingIntent.getActivity(
                 this, 1, Intent(this, MainActivity::class.java),
@@ -184,7 +184,7 @@ class GateService : Service() {
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_gate)
             .setContentTitle(if (always) "공동현관 신호 항상 보내는 중" else "공동현관 신호 보내는 중")
-            .setContentText(if (always) "누르면 설정 화면" else "60초 뒤 자동으로 꺼져요 · 누르면 바로 끄기")
+            .setContentText(if (always) "누르면 설정 화면" else "${GateConfig.minutes(this)}분 뒤 자동으로 꺼져요 · 누르면 바로 끄기")
             .setContentIntent(pi)
             .setOngoing(true)
             .build()

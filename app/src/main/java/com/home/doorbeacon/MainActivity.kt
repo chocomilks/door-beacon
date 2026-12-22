@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private lateinit var powerButton: Button
     private lateinit var batteryButton: Button
     private lateinit var gateSwitch: Switch
+    private lateinit var gateMinutesButton: Button
     private val handler = Handler(Looper.getMainLooper())
     private val refresher = object : Runnable {
         override fun run() {
@@ -112,8 +113,18 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, on -> setGateAlways(on) }
         }
         root.addView(gateSwitch)
+        gateMinutesButton = Button(this).apply {
+            // 누를 때마다 1분 → 3분 → 5분 → 1분
+            setOnClickListener {
+                val list = GateConfig.DURATION_CHOICES
+                val next = list[(list.indexOf(GateConfig.minutes(this@MainActivity)) + 1) % list.size]
+                GateConfig.setMinutes(this@MainActivity, next)
+                refresh()
+            }
+        }
+        root.addView(gateMinutesButton)
         root.addView(TextView(this).apply {
-            text = "끄면: 홈 화면의 '공동현관' 아이콘을 누를 때만 60초 보내요.\n" +
+            text = "끄면: 홈 화면의 '공동현관' 아이콘을 누를 때만 정한 시간(기본 1분) 보내요.\n" +
                 "켜면: 1층·지하 신호를 계속 보내요(폰을 다시 켜도 이어짐). 배터리를 조금 더 써요."
             textSize = 13f
         })
@@ -154,6 +165,8 @@ class MainActivity : Activity() {
         gateSwitch.setOnCheckedChangeListener(null)
         gateSwitch.isChecked = GateConfig.isAlways(this)
         gateSwitch.setOnCheckedChangeListener { _, on -> setGateAlways(on) }
+        gateMinutesButton.text = "아이콘 누르면 보내는 시간: ${GateConfig.minutes(this)}분 (눌러서 변경)"
+        gateMinutesButton.isEnabled = !GateConfig.isAlways(this)
 
         val pm = getSystemService(PowerManager::class.java)
         val exempt = pm.isIgnoringBatteryOptimizations(packageName)
