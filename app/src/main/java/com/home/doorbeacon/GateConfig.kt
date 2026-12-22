@@ -20,11 +20,18 @@ object GateConfig {
     const val MINOR = 21
     const val MEASURED_POWER = 0
 
-    /** 한 번 누르면 신호를 보내는 시간 */
-    const val DURATION_MS = 60_000L
+    /** 한 번 누르면 신호를 보내는 시간(분): 기본 1분, 3분·5분 선택 가능 */
+    val DURATION_CHOICES = listOf(1, 3, 5)
+    private const val KEY_MINUTES = "minutes"
+    fun minutes(ctx: Context): Int =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_MINUTES, 1)
+            .takeIf { it in DURATION_CHOICES } ?: 1
+    fun setMinutes(ctx: Context, m: Int) =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_MINUTES, m).apply()
+    fun durationMs(ctx: Context) = minutes(ctx) * 60_000L
 
     /**
-     * 송출 방식: 꺼짐(false) = 아이콘을 누르면 60초, 켜짐(true) = 항상 송출.
+     * 송출 방식: 꺼짐(false) = 아이콘을 누르면 1·3·5분, 켜짐(true) = 항상 송출.
      * 항상 송출은 폰을 다시 켜도 자동으로 이어집니다.
      */
     private const val PREFS = "gate"

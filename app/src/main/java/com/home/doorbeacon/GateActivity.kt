@@ -35,7 +35,7 @@ class GateActivity : Activity() {
             Toast.makeText(this, "블루투스를 켜 주세요", Toast.LENGTH_SHORT).show()
         } else {
             GateService.start(this)
-            val msg = if (GateConfig.isAlways(this)) "공동현관 신호 항상 보내는 중" else "공동현관 신호 60초"
+            val msg = if (GateConfig.isAlways(this)) "공동현관 신호 항상 보내는 중" else "공동현관 신호 ${GateConfig.minutes(this)}분"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
         finish()
