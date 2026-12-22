@@ -1,4 +1,4 @@
-package com.home.doorbeacon
+package com.home.doorgate
 
 import android.Manifest
 import android.app.Activity
@@ -12,7 +12,7 @@ class GateActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !BeaconConfig.hasAdvertisePermission(this)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !GateConfig.hasAdvertisePermission(this)) {
             requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE), 1)
             return
         }
@@ -21,7 +21,7 @@ class GateActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (BeaconConfig.hasAdvertisePermission(this)) {
+        if (GateConfig.hasAdvertisePermission(this)) {
             go()
         } else {
             Toast.makeText(this, "'근처 기기' 권한이 있어야 문을 열 수 있어요", Toast.LENGTH_LONG).show()
@@ -37,6 +37,11 @@ class GateActivity : Activity() {
             GateService.start(this)
             val msg = if (GateConfig.isAlways(this)) "공동현관 신호 항상 보내는 중" else "공동현관 신호 ${GateConfig.minutes(this)}분"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            val p = getSharedPreferences("gate", MODE_PRIVATE)
+            if (!p.getBoolean("hint_shown", false)) {
+                Toast.makeText(this, "설정은 아이콘을 길게 눌러 '설정'으로 들어가요", Toast.LENGTH_LONG).show()
+                p.edit().putBoolean("hint_shown", true).apply()
+            }
         }
         finish()
     }

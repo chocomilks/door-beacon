@@ -44,13 +44,17 @@ jobs:
         run: gradle assembleRelease --no-daemon
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk door-beacon.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk door-beacon.apk
+          cp gate/build/outputs/apk/release/gate-release.apk door-gate.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: 현관 비콘 v1.0.${{ github.run_number }}
+          name: 현관 비콘 · 공동현관 v1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          files: door-beacon.apk
+          files: |
+            door-beacon.apk
+            door-gate.apk
           make_latest: "true"
