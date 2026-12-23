@@ -27,6 +27,14 @@ class SettingsActivity : Activity() {
     private lateinit var powerText: TextView
     private lateinit var batteryButton: Button
     private var askedOnce = false
+    private lateinit var statusView: TextView
+    private val uiHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val statusTick = object : Runnable {
+        override fun run() {
+            statusView.text = "지금 상태: " + (if (GateService.running) GateService.statusText else "꺼짐")
+            uiHandler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +50,12 @@ class SettingsActivity : Activity() {
             textSize = 24f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
+
+        statusView = TextView(this).apply {
+            textSize = 16f
+            setPadding(0, (8 * resources.displayMetrics.density).toInt(), 0, 0)
+        }
+        root.addView(statusView)
 
         root.addView(label("송출 방식"))
         alwaysSwitch = Switch(this).apply {
@@ -114,6 +128,12 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        uiHandler.post(statusTick)
+    }
+
+    override fun onPause() {
+        uiHandler.removeCallbacks(statusTick)
+        super.onPause()
     }
 
     private fun refresh() {
